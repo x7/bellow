@@ -1,0 +1,44 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Bellow.App"
+             Name="Bellow"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://bellow/Themes/Colors.axaml" />
+        <ResourceInclude Source="avares://bellow/Themes/Icons.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <FontFamily x:Key="ContentControlThemeFontFamily">avares://bellow/Assets/Fonts#Public Sans</FontFamily>
+      <FontFamily x:Key="Mono">avares://bellow/Assets/Fonts#JetBrains Mono</FontFamily>
+      <x:Double x:Key="ControlContentThemeFontSize">13</x:Double>
+      <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">6</CornerRadius>
+      <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+      <x:Double x:Key="TextControlThemeMinHeight">30</x:Double>
+      <Thickness x:Key="TextControlThemePadding">8,5,8,5</Thickness>
+      <Thickness x:Key="ButtonPadding">10,5,10,6</Thickness>
+      <x:Double x:Key="ComboBoxMinHeight">30</x:Double>
+      <Thickness x:Key="MenuFlyoutPresenterThemePadding">0,4</Thickness>
+      <Thickness x:Key="MenuFlyoutItemThemePadding">12,6,12,7</Thickness>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#3f74c9" AltHigh="#18191b" AltLow="#18191b" AltMedium="#18191b" AltMediumHigh="#18191b" AltMediumLow="#18191b"
+                               BaseHigh="#e4e6e9" BaseLow="#33363b" BaseMedium="#9a9fa7" BaseMediumHigh="#c3c7cd" BaseMediumLow="#6b7078"
+                               ChromeAltLow="#c3c7cd" ChromeBlackHigh="#000000" ChromeBlackLow="#c3c7cd" ChromeBlackMedium="#000000" ChromeBlackMediumLow="#000000"
+                               ChromeDisabledHigh="#33363b" ChromeDisabledLow="#6b7078" ChromeGray="#8d929a" ChromeHigh="#3a3d43" ChromeLow="#1f2124"
+                               ChromeMedium="#232529" ChromeMediumLow="#26282c" ChromeWhite="#ffffff" ListLow="#24262a" ListMedium="#2d3035" RegionColor="#18191b" ErrorText="#e07070" />
+        <ColorPaletteResources x:Key="Light" Accent="#2f64b8" AltHigh="#ffffff" AltLow="#ffffff" AltMedium="#ffffff" AltMediumHigh="#ffffff" AltMediumLow="#ffffff"
+                               BaseHigh="#1d2025" BaseLow="#dfe2e6" BaseMedium="#5c626b" BaseMediumHigh="#3a3f46" BaseMediumLow="#8a9099"
+                               ChromeAltLow="#3a3f46" ChromeBlackHigh="#000000" ChromeBlackLow="#c9cdd2" ChromeBlackMedium="#3a3f46" ChromeBlackMediumLow="#8a9099"
+                               ChromeDisabledHigh="#dfe2e6" ChromeDisabledLow="#8a9099" ChromeGray="#646a73" ChromeHigh="#c9cdd2" ChromeLow="#f3f4f6"
+                               ChromeMedium="#eef0f2" ChromeMediumLow="#f6f7f8" ChromeWhite="#ffffff" ListLow="#f1f2f4" ListMedium="#e6e8eb" RegionColor="#ffffff" ErrorText="#b83d3d" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+    <StyleInclude Source="avares://bellow/Themes/Styles.axaml" />
+  </Application.Styles>
+</Application>

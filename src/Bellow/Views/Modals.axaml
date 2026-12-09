@@ -1,0 +1,207 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bellow.ViewModels"
+             xmlns:v="using:Bellow.Views"
+             xmlns:c="using:Bellow.Controls"
+             x:Class="Bellow.Views.Modals"
+             x:DataType="vm:ModalBase">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:PromptModal">
+      <StackPanel Spacing="8">
+        <TextBlock Classes="muted" Text="{Binding Message}" IsVisible="{Binding !!Message.Length}" TextWrapping="Wrap" />
+        <TextBox x:Name="First" Text="{Binding Text}" PlaceholderText="{Binding Placeholder}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:ConfirmModal">
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:SaveModal">
+      <StackPanel Spacing="14">
+        <StackPanel>
+          <TextBlock Classes="label" Text="Name" />
+          <TextBox x:Name="First" Text="{Binding Name}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding HasFolders}">
+          <TextBlock Classes="label" Text="Save to" />
+          <ComboBox ItemsSource="{Binding Folders}" SelectedItem="{Binding Folder}" HorizontalAlignment="Stretch" MaxDropDownHeight="320">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:FolderOption">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding NoFolders}">
+          <TextBlock Classes="label" Text="New collection" />
+          <TextBox Text="{Binding Collection}" />
+          <TextBlock Classes="faint small" Margin="0,6,0,0" Text="You don't have any collections yet, so one will be created." />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:ImportModal">
+      <StackPanel Spacing="10">
+        <TextBlock Classes="muted" TextWrapping="Wrap" Text="Paste a curl command, a Postman collection (v2.1) or a Postman environment." />
+        <TextBox x:Name="First" Classes="mono" Text="{Binding Text}" AcceptsReturn="True" TextWrapping="Wrap" Height="220" VerticalContentAlignment="Top"
+                 PlaceholderText="curl https://api.example.com/users -H 'Accept: application/json'" />
+        <Button Content="Choose file…" Command="{Binding ChooseFileCommand}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:CodeModal">
+      <StackPanel Spacing="10">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <RadioButton Classes="chip" Content="cURL" IsChecked="{Binding Lang, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Curl}" />
+          <RadioButton Classes="chip" Content="Python" IsChecked="{Binding Lang, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Python}" />
+          <RadioButton Classes="chip" Content="JavaScript" IsChecked="{Binding Lang, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=JavaScript}" />
+          <RadioButton Classes="chip" Content="Go" IsChecked="{Binding Lang, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Go}" />
+          <RadioButton Classes="chip" Content="C#" IsChecked="{Binding Lang, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=CSharp}" />
+          <RadioButton Classes="chip" Content="HTTP file" IsChecked="{Binding Lang, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Http}" />
+        </StackPanel>
+        <Border Classes="box" Height="380">
+          <c:CodeEditor Text="{Binding Code}" Syntax="{Binding Syntax}" IsReadOnly="True" />
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button Content="Copy to clipboard" Command="{Binding CopyCodeCommand}" />
+          <TextBlock Classes="faint small" VerticalAlignment="Center" Text="Variables from the active environment are filled in." />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:RunnerModal">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="muted" Text="{Binding Message}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+            <Button Content="Stop" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" />
+            <Button Content="Run again" Command="{Binding RunCommand}" IsVisible="{Binding IsIdle}" />
+          </StackPanel>
+        </Grid>
+        <Border Classes="box" MaxHeight="420">
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,0,-1">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RunItem">
+                  <Button Classes="row" Command="{Binding $parent[ItemsControl].((vm:RunnerModal)DataContext).OpenItemCommand}" CommandParameter="{Binding}"
+                          ToolTip.Tip="Open this request" Height="NaN" MinHeight="34" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="54,*,Auto,70" Margin="12,7">
+                      <TextBlock Classes="method" Text="{Binding Method}" c:Tint.Method="{Binding Method}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                      <StackPanel Grid.Column="1" Spacing="3">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="err small" Text="{Binding Error}" IsVisible="{Binding HasError}" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <Panel Grid.Column="2" Margin="12,0">
+                        <TextBlock Classes="faint small" Text="Sending…" IsVisible="{Binding Running}" />
+                        <TextBlock Classes="faint small" Text="Skipped, WebSocket" IsVisible="{Binding Skipped}" />
+                        <TextBlock Classes="mono small" FontWeight="Bold" Text="{Binding Status}" c:Tint.Status="{Binding Code}" />
+                      </Panel>
+                      <TextBlock Grid.Column="3" Classes="muted small" Text="{Binding Time}" HorizontalAlignment="Right" />
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+        <TextBlock Classes="muted" Text="{Binding Summary}" />
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:SettingsModal">
+      <StackPanel Spacing="16">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <TextBlock Text="Theme" VerticalAlignment="Center" Width="150" />
+          <RadioButton Classes="chip" Content="Dark" IsChecked="{Binding Dark}" />
+          <RadioButton Classes="chip" Content="Light" IsChecked="{Binding !Dark}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Timeout (seconds)" VerticalAlignment="Center" Width="150" />
+          <NumericUpDown Value="{Binding Timeout}" Minimum="1" Maximum="3600" Increment="5" FormatString="0" Width="130" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Proxy" VerticalAlignment="Center" Width="150" />
+          <TextBox Classes="mono" Text="{Binding Proxy}" PlaceholderText="http://127.0.0.1:8080" Width="300" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <CheckBox Content="Follow redirects" IsChecked="{Binding FollowRedirects}" />
+          <CheckBox Content="Verify TLS certificates" IsChecked="{Binding VerifyTls}" />
+          <CheckBox Content="Send a User-Agent header when none is set" IsChecked="{Binding SendUserAgent}" />
+        </StackPanel>
+        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="Clear cookies" Command="{Binding WipeCookiesCommand}" />
+              <Button Content="Clear history" Command="{Binding WipeHistoryCommand}" />
+            </StackPanel>
+            <TextBlock Classes="faint small" TextWrapping="Wrap">
+              <Run Text="Collections, environments and history are plain JSON files in " /><Run FontFamily="{StaticResource Mono}" Text="{Binding DataFolder}" />
+            </TextBlock>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="vm:EnvironmentsModal">
+      <Grid ColumnDefinitions="200,*" Height="380">
+        <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" Padding="0,0,10,0">
+          <Grid RowDefinitions="*,Auto">
+            <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" Background="Transparent">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:EnvItem">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Grid.Row="1" Classes="ghost" Command="{Binding AddCommand}" Margin="0,6,0,0" HorizontalAlignment="Left">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Data="{StaticResource IconPlus}" Width="10" Height="10" />
+                <TextBlock Text="Add environment" />
+              </StackPanel>
+            </Button>
+          </Grid>
+        </Border>
+        <Grid Grid.Column="1" Margin="14,0,0,0" RowDefinitions="Auto,Auto,*" IsVisible="{Binding HasSelected}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBox Text="{Binding Selected.Name, FallbackValue=''}" FontWeight="SemiBold" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0" Spacing="2">
+              <Button Classes="ghost" Content="Export…" ToolTip.Tip="Save as a Postman environment" Command="{Binding ExportOneCommand}" CommandParameter="{Binding Selected}" />
+              <Button Classes="ghost" Content="Delete" Command="{Binding RemoveCommand}" CommandParameter="{Binding Selected}" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Grid.Row="1" Classes="faint small" Margin="0,8" TextWrapping="Wrap" Text="Use variables anywhere as {{name}}. Built-ins: {{$guid}}, {{$timestamp}}, {{$randomInt}}." />
+          <ScrollViewer Grid.Row="2">
+            <v:KeyValueEditor DataContext="{Binding Selected.Table, FallbackValue={x:Null}}" />
+          </ScrollViewer>
+        </Grid>
+        <StackPanel Grid.Column="1" IsVisible="{Binding Empty}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+          <TextBlock Classes="muted" Text="No environments yet" HorizontalAlignment="Center" />
+          <TextBlock Classes="faint small" Text="Add one for each place you call: local, staging, production." HorizontalAlignment="Center" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1" CornerRadius="6" Width="{Binding Width}"
+          HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+    <Grid RowDefinitions="Auto,Auto,Auto">
+      <Grid ColumnDefinitions="*,Auto" Margin="18,14,10,0">
+        <TextBlock Classes="title" Text="{Binding Title}" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="ghost icon" Command="{Binding CancelCommand}">
+          <PathIcon Data="{StaticResource IconClose}" Width="10" Height="10" />
+        </Button>
+      </Grid>
+      <ContentControl Grid.Row="1" x:Name="Body" Content="{Binding}" Margin="18,12,18,0" />
+      <Border Grid.Row="2" Padding="18,14" Margin="0,16,0,0" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="err" Text="{Binding Error}" IsVisible="{Binding HasError}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding ShowCancel}" />
+            <Button x:Name="OkButton" Classes.primary="{Binding !Danger}" Classes.danger="{Binding Danger}" Content="{Binding OkLabel}" Command="{Binding OkCommand}" IsDefault="True" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

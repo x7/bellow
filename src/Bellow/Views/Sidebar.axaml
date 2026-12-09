@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bellow.ViewModels"
+             xmlns:c="using:Bellow.Controls"
+             x:Class="Bellow.Views.Sidebar"
+             x:DataType="vm:MainViewModel">
+  <Border Background="{DynamicResource Side}">
+    <Grid RowDefinitions="37,Auto,*">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="14,0,6,0">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+            <RadioButton Classes="tab" Content="Collections"
+                         IsChecked="{Binding SidebarMode, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Collections}" />
+            <RadioButton Classes="tab" Content="History"
+                         IsChecked="{Binding SidebarMode, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=History}" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="ghost icon" ToolTip.Tip="New">
+            <PathIcon Data="{StaticResource IconPlus}" />
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuItem Header="New request" InputGesture="Ctrl+N" Command="{Binding NewRequestCommand}" />
+                <MenuItem Header="New WebSocket" Command="{Binding NewWebSocketCommand}" />
+                <MenuItem Header="New collection" Command="{Binding NewCollectionCommand}" />
+                <Separator />
+                <MenuItem Header="Import…" Command="{Binding ImportCommand}" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+        </Grid>
+      </Border>
+
+      <TextBox Grid.Row="1" Margin="10,10,10,6" Text="{Binding Filter}" PlaceholderText="Filter">
+        <TextBox.InnerLeftContent>
+          <PathIcon Data="{StaticResource IconSearch}" Margin="9,0,0,0" Foreground="{DynamicResource Faint}" />
+        </TextBox.InnerLeftContent>
+      </TextBox>
+
+      <Grid Grid.Row="2" IsVisible="{Binding ShowCollections}">
+        <ScrollViewer>
+          <ItemsControl x:Name="RowsList" ItemsSource="{Binding Rows}" Margin="0,2,0,10">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SidebarRow">
+                <Button Classes="row" Classes.active="{Binding IsActive}" Classes.drop="{Binding IsDropTarget}" Classes.dragging="{Binding IsDragging}"
+                        Command="{Binding ActivateCommand}">
+                  <Button.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="New request" Command="{Binding NewRequestCommand}" IsVisible="{Binding IsFolder}" />
+                      <MenuItem Header="New folder" Command="{Binding NewFolderCommand}" IsVisible="{Binding IsFolder}" />
+                      <MenuItem Header="Run all" Command="{Binding RunCommand}" IsVisible="{Binding IsFolder}" />
+                      <MenuItem Header="Export to Postman…" Command="{Binding ExportCommand}" IsVisible="{Binding IsFolder}" />
+                      <MenuItem Header="Duplicate" Command="{Binding DuplicateCommand}" IsVisible="{Binding IsRequest}" />
+                      <MenuItem Header="Rename…" Command="{Binding RenameCommand}" />
+                      <Separator />
+                      <MenuItem Header="Delete" Command="{Binding DeleteCommand}" />
+                    </ContextMenu>
+                  </Button.ContextMenu>
+                  <Grid ColumnDefinitions="Auto,Auto,*">
+                    <Border Width="{Binding Indent}" />
+                    <Panel Grid.Column="1" Width="18" IsVisible="{Binding IsFolder}">
+                      <PathIcon Data="{StaticResource IconChevronDown}" Width="9" Height="9" Foreground="{DynamicResource Faint}" IsVisible="{Binding IsExpanded}" />
+                      <PathIcon Data="{StaticResource IconChevronRight}" Width="9" Height="9" Foreground="{DynamicResource Faint}" IsVisible="{Binding !IsExpanded}" />
+                    </Panel>
+                    <TextBlock Grid.Column="1" Classes="method" Text="{Binding Method}" c:Tint.Method="{Binding Method}" Width="36" Margin="0,0,10,0" TextAlignment="Right"
+                               IsVisible="{Binding IsRequest}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="2,0,10,0"
+                               FontWeight="{Binding IsCollection, Converter={x:Static c:BoolConverters.Weight}}" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel IsVisible="{Binding NoCollections}" Margin="18,14" Spacing="10">
+          <TextBlock Text="No collections yet" FontWeight="Medium" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Save a request with Ctrl+S, or import a curl command or a Postman collection." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="New collection" Command="{Binding NewCollectionCommand}" />
+            <Button Content="Import…" Command="{Binding ImportCommand}" />
+          </StackPanel>
+        </StackPanel>
+        <TextBlock IsVisible="{Binding NoMatches}" Classes="muted" Margin="18,14" Text="Nothing matches that filter" />
+      </Grid>
+
+      <Grid Grid.Row="2" IsVisible="{Binding ShowHistory}" RowDefinitions="*,Auto">
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding HistoryGroups}" Margin="0,0,0,10">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HistoryGroup">
+                <StackPanel>
+                  <TextBlock Classes="faint small" Text="{Binding Day}" Margin="14,10,0,4" FontWeight="Medium" />
+                  <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:HistoryRow">
+                        <Button Classes="row" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Url}">
+                          <Button.ContextMenu>
+                            <ContextMenu>
+                              <MenuItem Header="Open in new tab" Command="{Binding OpenCommand}" />
+                              <MenuItem Header="Remove from history" Command="{Binding RemoveCommand}" />
+                            </ContextMenu>
+                          </Button.ContextMenu>
+                          <Grid ColumnDefinitions="Auto,*,Auto" Margin="14,0,12,0">
+                            <TextBlock Classes="method" Text="{Binding Method}" c:Tint.Method="{Binding Method}" Width="46" />
+                            <TextBlock Grid.Column="1" Text="{Binding Url}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                              <TextBlock Classes="small mono" Text="{Binding Status}" c:Tint.Status="{Binding Code}" />
+                              <TextBlock Classes="small faint" Text="{Binding When}" />
+                            </StackPanel>
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <TextBlock IsVisible="{Binding NoHistory}" Classes="muted" Margin="18,14" TextWrapping="Wrap" Text="Requests you send show up here." />
+        <Button Grid.Row="1" Classes="ghost" Content="Clear history" Command="{Binding ClearHistoryCommand}" IsVisible="{Binding !NoHistory}"
+                HorizontalAlignment="Left" Margin="8,4,8,8" FontSize="12" />
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

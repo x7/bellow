@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<SyntaxDefinition name="Shell" extensions=".sh" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+  <Color name="Comment" foreground="Gray" />
+  <Color name="String" foreground="Green" />
+  <Color name="Keyword" foreground="Blue" />
+  <Color name="Flag" foreground="Orange" />
+  <RuleSet>
+    <Span color="Comment" begin="(^|\s)\#" />
+    <Span color="String" multiline="true">
+      <Begin>'</Begin>
+      <End>'</End>
+    </Span>
+    <Span color="String" multiline="true">
+      <Begin>"</Begin>
+      <End>"</End>
+      <RuleSet>
+        <Span begin="\\" end="." />
+      </RuleSet>
+    </Span>
+    <Keywords color="Keyword">
+      <Word>curl</Word>
+    </Keywords>
+    <Rule color="Flag">(?&lt;=\s)--?[A-Za-z][\w-]*</Rule>
+  </RuleSet>
+</SyntaxDefinition>

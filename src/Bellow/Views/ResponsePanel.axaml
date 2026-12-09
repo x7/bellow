@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bellow.ViewModels"
+             xmlns:core="using:Bellow.Core"
+             xmlns:c="using:Bellow.Controls"
+             x:Class="Bellow.Views.ResponsePanel"
+             x:DataType="vm:RequestTab">
+  <UserControl.Resources>
+    <DataTemplate x:Key="HeaderRow" x:DataType="core:KeyValue">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="12,7">
+        <Grid ColumnDefinitions="280,*">
+          <SelectableTextBlock Classes="mono" Text="{Binding Key}" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" ToolTip.Tip="{Binding Key}" />
+          <SelectableTextBlock Grid.Column="1" Classes="mono" Text="{Binding Value}" TextWrapping="Wrap" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+  <Panel Margin="14,0,14,12">
+    <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsHttp}">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="38">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="14" IsVisible="{Binding HasResponse}" VerticalAlignment="Center">
+            <TextBlock Classes="mono" FontWeight="Bold" Text="{Binding Response.StatusLine, FallbackValue=''}" c:Tint.Status="{Binding Response.Status, FallbackValue=-1}"
+                       IsVisible="{Binding Response.Ok, FallbackValue=False}" />
+            <TextBlock Classes="err" FontWeight="SemiBold" Text="Failed" IsVisible="{Binding Response.Failed, FallbackValue=False}" />
+            <TextBlock Classes="muted" Text="{Binding Response.Time, FallbackValue=''}" ToolTip.Tip="{Binding Response.TimingTip, FallbackValue=''}" />
+            <TextBlock Classes="muted" Text="{Binding Response.Size, FallbackValue=''}" ToolTip.Tip="{Binding Response.SizeTip, FallbackValue=''}"
+                       IsVisible="{Binding Response.Ok, FallbackValue=False}" />
+            <TextBlock Classes="faint" Text="{Binding Response.Version, FallbackValue=''}" IsVisible="{Binding Response.Ok, FallbackValue=False}" />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="Response" IsVisible="{Binding !HasResponse}" VerticalAlignment="Center" FontWeight="Medium" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" IsVisible="{Binding Response.Ok, FallbackValue=False}" VerticalAlignment="Bottom">
+            <RadioButton Classes="tab" Content="Body"
+                         IsChecked="{Binding Response.Section, FallbackValue=False, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Body}" />
+            <RadioButton Classes="tab" Content="{Binding Response.HeadersLabel, FallbackValue='Headers'}"
+                         IsChecked="{Binding Response.Section, FallbackValue=False, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Headers}" />
+            <RadioButton Classes="tab" Content="Request" Margin="0"
+                         IsChecked="{Binding Response.Section, FallbackValue=False, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Request}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Panel Grid.Row="1" Margin="0,10,0,0">
+        <StackPanel IsVisible="{Binding NoResponse}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="640">
+          <TextBlock Classes="muted" Text="Send the request to see the response here" HorizontalAlignment="Center" />
+          <TextBlock Classes="mono faint" Text="{Binding Preview}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding !!Preview.Length}" />
+          <TextBlock Classes="faint small" Text="Ctrl+Enter" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel IsVisible="{Binding IsSending}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+          <ProgressBar IsIndeterminate="True" Width="160" />
+          <TextBlock Classes="muted" Text="Waiting for response…" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <Panel DataContext="{Binding Response}" IsVisible="{Binding $parent[UserControl].((vm:RequestTab)DataContext).HasResponse, FallbackValue=False}">
+          <Panel x:DataType="vm:ResponseViewModel" IsVisible="{Binding !$parent[UserControl].((vm:RequestTab)DataContext).IsSending, FallbackValue=True}">
+            <Border Classes="box" Background="{DynamicResource ErrBg}" Padding="14,12" IsVisible="{Binding Failed}" VerticalAlignment="Top">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="err" FontWeight="SemiBold" Text="Could not get a response" />
+                <SelectableTextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+                <SelectableTextBlock Classes="mono faint" Text="{Binding RequestLine}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource Muted}" />
+              </StackPanel>
+            </Border>
+
+            <Grid RowDefinitions="Auto,*" IsVisible="{Binding Ok}">
+              <Grid IsVisible="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Body}" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding CanPretty}" Margin="0,0,10,0">
+                  <RadioButton Classes="chip" Content="Pretty" IsChecked="{Binding View, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Pretty}" />
+                  <RadioButton Classes="chip" Content="Raw" IsChecked="{Binding View, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Raw}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" IsVisible="{Binding CanFilter}">
+                  <TextBox Classes="mono" Text="{Binding Filter}" Width="240" Height="28" MinHeight="28" Padding="8,3" VerticalContentAlignment="Center"
+                           PlaceholderText="Filter: $.data[0].name" ToolTip.Tip="Pick part of the JSON. Use .key, [0], [-1] and [*]" />
+                  <TextBlock Classes="err small" Text="{Binding FilterError}" IsVisible="{Binding HasFilterError}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                  <CheckBox Content="Wrap" IsChecked="{Binding Wrap}" IsVisible="{Binding IsText}" FontSize="12" Margin="0,0,8,0" MinHeight="28" />
+                  <Button Classes="ghost" Content="Copy" FontSize="12" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CopyResponseCommand}" IsVisible="{Binding IsText}" />
+                  <Button Classes="ghost" Content="Save to file" FontSize="12" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveResponseCommand}" />
+                </StackPanel>
+              </Grid>
+
+              <Panel Grid.Row="1" IsVisible="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Body}">
+                <Border Classes="box" IsVisible="{Binding IsText}">
+                  <Panel>
+                    <c:CodeEditor Text="{Binding BodyText}" Syntax="{Binding Syntax}" Wrap="{Binding Wrap}" IsReadOnly="True" IsVisible="{Binding !IsEmpty}" />
+                    <TextBlock Classes="muted" Text="The response has no body." IsVisible="{Binding IsEmpty}" Margin="12" />
+                  </Panel>
+                </Border>
+                <Border Classes="box" IsVisible="{Binding IsImage}" Padding="12">
+                  <Image Source="{Binding Image}" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                </Border>
+              </Panel>
+
+              <ScrollViewer Grid.Row="1" IsVisible="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Headers}">
+                <Border Classes="box" VerticalAlignment="Top">
+                  <ItemsControl ItemsSource="{Binding Headers}" ItemTemplate="{StaticResource HeaderRow}" Margin="0,0,0,-1" />
+                </Border>
+              </ScrollViewer>
+
+              <ScrollViewer Grid.Row="1" IsVisible="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Request}">
+                <StackPanel Spacing="10">
+                  <SelectableTextBlock Classes="mono" Text="{Binding RequestLine}" TextWrapping="Wrap" />
+                  <Border Classes="box">
+                    <ItemsControl ItemsSource="{Binding SentHeaders}" ItemTemplate="{StaticResource HeaderRow}" Margin="0,0,0,-1" />
+                  </Border>
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+          </Panel>
+        </Panel>
+      </Panel>
+    </Grid>
+
+    <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsWs}">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" MinHeight="38">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <TextBlock FontWeight="Medium" Text="Messages" />
+            <TextBlock Classes="small s-ok" Text="Connected" IsVisible="{Binding WsConnected}" VerticalAlignment="Center" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="ghost" Content="Clear" FontSize="12" Command="{Binding ClearLogCommand}" />
+        </Grid>
+      </Border>
+      <ScrollViewer Grid.Row="1" Margin="0,8,0,0" x:Name="WsScroll">
+        <ItemsControl ItemsSource="{Binding WsLog}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:WsLine">
+              <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="4,6">
+                <Grid ColumnDefinitions="Auto,24,*">
+                  <TextBlock Classes="faint small mono" Text="{Binding Time}" VerticalAlignment="Top" Margin="0,1,8,0" />
+                  <Panel Grid.Column="1" HorizontalAlignment="Center">
+                    <TextBlock Classes="mono s-warn" Text="{Binding Arrow}" IsVisible="{Binding IsSent}" />
+                    <TextBlock Classes="mono s-ok" Text="{Binding Arrow}" IsVisible="{Binding IsReceived}" />
+                    <TextBlock Classes="mono faint" Text="{Binding Arrow}" IsVisible="{Binding IsInfo}" />
+                    <TextBlock Classes="mono s-err" Text="{Binding Arrow}" IsVisible="{Binding IsError}" />
+                  </Panel>
+                  <SelectableTextBlock Grid.Column="2" Classes="mono" Text="{Binding Text}" TextWrapping="Wrap" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <TextBlock Grid.Row="1" Classes="muted" Text="Connect to start the conversation." HorizontalAlignment="Center" VerticalAlignment="Center"
+                 IsVisible="{Binding !WsLog.Count}" />
+    </Grid>
+  </Panel>
+</UserControl>

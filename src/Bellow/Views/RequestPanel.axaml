@@ -1,0 +1,170 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bellow.ViewModels"
+             xmlns:c="using:Bellow.Controls"
+             xmlns:v="using:Bellow.Views"
+             x:Class="Bellow.Views.RequestPanel"
+             x:DataType="vm:RequestTab">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,1,*" x:Name="Root">
+    <Grid ColumnDefinitions="*,Auto" Margin="14,10,14,0" Height="32">
+      <TextBox Classes="bare" Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Padding="2,4" HorizontalAlignment="Left" MinWidth="200" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+        <TextBlock Classes="faint small" Text="Unsaved changes" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding Dirty}" />
+        <Button Classes="ghost" ToolTip.Tip="curl, Python, JavaScript, Go, C# or an .http file" IsVisible="{Binding IsHttp}" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowCodeCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <PathIcon Data="{StaticResource IconCode}" Width="13" Height="13" />
+            <TextBlock Text="Code" />
+          </StackPanel>
+        </Button>
+        <Button Content="Save" ToolTip.Tip="Ctrl+S" MinWidth="64" HorizontalContentAlignment="Center" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveCommand}" />
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="14,8,14,0" Height="36">
+      <ComboBox ItemsSource="{Binding MethodList}" SelectedItem="{Binding Method}" IsVisible="{Binding IsHttp}" Width="104" Height="36"
+                CornerRadius="4,0,0,4" VerticalAlignment="Stretch" FontFamily="{StaticResource Mono}" FontWeight="Bold" FontSize="12.5">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Classes="method" Text="{Binding}" c:Tint.Method="{Binding}" FontSize="12.5" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Border IsVisible="{Binding IsWs}" Width="64" BorderBrush="{DynamicResource TextControlBorderBrush}" BorderThickness="1,1,0,1" CornerRadius="4,0,0,4"
+              Background="{DynamicResource TextControlBackground}">
+        <TextBlock Classes="method m-ws" Text="WS" HorizontalAlignment="Center" FontSize="12.5" />
+      </Border>
+      <TextBox Grid.Column="1" x:Name="UrlBox" Classes="mono" Text="{Binding Url}" CornerRadius="0,4,4,0" Margin="-1,0,0,0" VerticalContentAlignment="Center"
+               PlaceholderText="Enter a URL or paste a curl command" ToolTip.Tip="{Binding ResolvedUrl}" ToolTip.ShowDelay="600" />
+      <Button Grid.Column="2" Classes="primary" Content="{Binding SendLabel}" Command="{Binding SendCommand}" Margin="8,0,0,0" MinWidth="92"
+              VerticalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Ctrl+Enter" />
+    </Grid>
+
+    <TextBlock Grid.Row="2" Classes="warn small" Text="{Binding Warning}" IsVisible="{Binding HasWarning}" Margin="16,6,14,0" TextTrimming="CharacterEllipsis" />
+
+    <Grid Grid.Row="3" RowDefinitions="Auto,*" Margin="14,6,14,0">
+      <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton Classes="tab" Content="Message" IsVisible="{Binding IsWs}"
+                       IsChecked="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Message}" />
+          <RadioButton Classes="tab" Content="{Binding ParamsLabel}" IsVisible="{Binding IsHttp}"
+                       IsChecked="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Params}" />
+          <RadioButton Classes="tab" Content="{Binding HeadersLabel}"
+                       IsChecked="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Headers}" />
+          <RadioButton Classes="tab" Content="Body" IsVisible="{Binding IsHttp}"
+                       IsChecked="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Body}" />
+          <RadioButton Classes="tab" Content="Auth"
+                       IsChecked="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Auth}" />
+          <RadioButton Classes="tab" Content="Notes"
+                       IsChecked="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Notes}" />
+        </StackPanel>
+      </Border>
+
+      <Panel Grid.Row="1" Margin="0,10,0,10">
+        <ScrollViewer IsVisible="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Params}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="muted small" Text="Query parameters stay in sync with the URL." />
+            <v:KeyValueEditor DataContext="{Binding Params}" />
+          </StackPanel>
+        </ScrollViewer>
+
+        <ScrollViewer IsVisible="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Headers}">
+          <v:KeyValueEditor DataContext="{Binding Headers}" />
+        </ScrollViewer>
+
+        <Grid RowDefinitions="Auto,*" IsVisible="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Body}">
+          <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <RadioButton Classes="chip" Content="None" IsChecked="{Binding BodyKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=None}" />
+              <RadioButton Classes="chip" Content="JSON" IsChecked="{Binding BodyKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Json}" />
+              <RadioButton Classes="chip" Content="XML" IsChecked="{Binding BodyKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Xml}" />
+              <RadioButton Classes="chip" Content="Text" IsChecked="{Binding BodyKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Text}" />
+              <RadioButton Classes="chip" Content="Form" IsChecked="{Binding BodyKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Form}" />
+              <RadioButton Classes="chip" Content="Multipart" IsChecked="{Binding BodyKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Multipart}" />
+              <RadioButton Classes="chip" Content="GraphQL" IsChecked="{Binding BodyKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=GraphQL}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" IsVisible="{Binding CanFormat}">
+              <TextBlock Classes="err small" Text="{Binding BodyError}" IsVisible="{Binding HasBodyError}" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis" />
+              <Button Classes="ghost" Content="Format" Command="{Binding BeautifyCommand}" FontSize="12" />
+            </StackPanel>
+          </Grid>
+          <Border Grid.Row="1" Classes="box" IsVisible="{Binding BodyIsText}">
+            <c:CodeEditor Text="{Binding BodyText}" Syntax="{Binding BodySyntax}" />
+          </Border>
+          <Grid Grid.Row="1" ColumnDefinitions="3*,12,2*" RowDefinitions="Auto,*" IsVisible="{Binding BodyIsGraphQl}">
+            <TextBlock Classes="label" Text="Query" />
+            <Border Grid.Row="1" Classes="box">
+              <c:CodeEditor Text="{Binding BodyText}" Syntax="graphql" />
+            </Border>
+            <TextBlock Grid.Column="2" Classes="label" Text="Variables (JSON)" />
+            <Border Grid.Column="2" Grid.Row="1" Classes="box">
+              <c:CodeEditor Text="{Binding BodyVariables}" Syntax="json" />
+            </Border>
+          </Grid>
+          <ScrollViewer Grid.Row="1" IsVisible="{Binding BodyIsFields}">
+            <v:KeyValueEditor DataContext="{Binding Fields}" />
+          </ScrollViewer>
+          <TextBlock Grid.Row="1" Classes="muted" Text="This request has no body." IsVisible="{Binding BodyIsNone}" />
+        </Grid>
+
+        <ScrollViewer IsVisible="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Auth}">
+          <StackPanel Spacing="14" MaxWidth="520" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <RadioButton Classes="chip" Content="None" IsChecked="{Binding AuthKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=None}" />
+              <RadioButton Classes="chip" Content="Bearer token" IsChecked="{Binding AuthKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Bearer}" />
+              <RadioButton Classes="chip" Content="Basic" IsChecked="{Binding AuthKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Basic}" />
+              <RadioButton Classes="chip" Content="API key" IsChecked="{Binding AuthKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=ApiKey}" />
+            </StackPanel>
+            <TextBlock Classes="muted" Text="No authorization is added to this request." IsVisible="{Binding AuthKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=None}" />
+            <StackPanel IsVisible="{Binding AuthKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Bearer}">
+              <TextBlock Classes="label" Text="Token" />
+              <TextBox Classes="mono" Text="{Binding Token}" PlaceholderText="{}{{token}}" />
+              <TextBlock Classes="faint small" Margin="0,6,0,0" Text="Sent as Authorization: Bearer &lt;token&gt;" />
+            </StackPanel>
+            <StackPanel IsVisible="{Binding AuthKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Basic}" Spacing="12">
+              <StackPanel>
+                <TextBlock Classes="label" Text="Username" />
+                <TextBox Classes="mono" Text="{Binding Username}" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Classes="label" Text="Password" />
+                <TextBox Classes="mono" Text="{Binding Password}" PasswordChar="•" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel IsVisible="{Binding AuthKind, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=ApiKey}" Spacing="12">
+              <StackPanel>
+                <TextBlock Classes="label" Text="Key" />
+                <TextBox Classes="mono" Text="{Binding KeyName}" PlaceholderText="X-API-Key" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Classes="label" Text="Value" />
+                <TextBox Classes="mono" Text="{Binding KeyValue}" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="2">
+                <TextBlock Classes="muted" Text="Add to" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <RadioButton Classes="chip" Content="Header" IsChecked="{Binding KeyPlace, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Header}" />
+                <RadioButton Classes="chip" Content="Query" IsChecked="{Binding KeyPlace, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Query}" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+
+        <TextBox IsVisible="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Notes}" Text="{Binding Notes}"
+                 AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" PlaceholderText="Notes about this request, saved with it" />
+
+        <Grid RowDefinitions="*,Auto" IsVisible="{Binding Section, Converter={x:Static c:IsConverter.Instance}, ConverterParameter=Message}">
+          <Border Classes="box">
+            <c:CodeEditor Text="{Binding WsMessage}" Syntax="json" />
+          </Border>
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+            <Button Classes="primary" Content="Send message" Command="{Binding SendWsCommand}" IsEnabled="{Binding WsConnected}" />
+            <TextBlock Classes="faint small" Text="{Binding WsHint}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Grid>
+      </Panel>
+    </Grid>
+
+    <GridSplitter Grid.Row="4" ResizeDirection="Rows" />
+
+    <v:ResponsePanel Grid.Row="5" />
+  </Grid>
+</UserControl>

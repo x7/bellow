@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<SyntaxDefinition name="Go" extensions=".go" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+  <Color name="Comment" foreground="Gray" />
+  <Color name="String" foreground="Green" />
+  <Color name="Keyword" foreground="Blue" />
+  <Color name="Number" foreground="Orange" />
+  <Color name="MethodCall" foreground="Navy" />
+  <RuleSet>
+    <Span color="Comment" begin="//" />
+    <Span color="Comment" multiline="true" begin="/\*" end="\*/" />
+    <Span color="String">
+      <Begin>"</Begin>
+      <End>"</End>
+      <RuleSet>
+        <Span begin="\\" end="." />
+      </RuleSet>
+    </Span>
+    <Span color="String" multiline="true">
+      <Begin>`</Begin>
+      <End>`</End>
+    </Span>
+    <Keywords color="Keyword">
+      <Word>package</Word><Word>import</Word><Word>func</Word><Word>return</Word><Word>if</Word><Word>else</Word><Word>for</Word>
+      <Word>range</Word><Word>var</Word><Word>const</Word><Word>type</Word><Word>struct</Word><Word>defer</Word><Word>go</Word>
+      <Word>nil</Word><Word>true</Word><Word>false</Word><Word>panic</Word><Word>string</Word><Word>int</Word>
+    </Keywords>
+    <Rule color="MethodCall">\b[A-Za-z_]\w*(?=\s*\()</Rule>
+    <Rule color="Number">\b\d+(\.\d+)?\b</Rule>
+  </RuleSet>
+</SyntaxDefinition>

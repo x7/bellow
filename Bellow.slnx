@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Bellow.Core/Bellow.Core.csproj" />
+    <Project Path="src/Bellow/Bellow.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Bellow.Tests/Bellow.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,172 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Bellow.ViewModels"
+        xmlns:v="using:Bellow.Views"
+        xmlns:c="using:Bellow.Controls"
+        x:Class="Bellow.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Bellow" Width="1320" Height="820" MinWidth="900" MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+  <Panel>
+    <Grid x:Name="Shell" ColumnDefinitions="270,1,*">
+      <v:Sidebar />
+      <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+
+      <Grid Grid.Column="2" RowDefinitions="37,*">
+        <Border Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,Auto">
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" x:Name="TabScroll">
+              <StackPanel Orientation="Horizontal">
+                <ItemsControl x:Name="TabList" ItemsSource="{Binding Tabs}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RequestTab">
+                      <Button Classes="tab" Classes.active="{Binding IsActive}" Classes.dirty="{Binding Dirty}" Command="{Binding SelectCommand}" MaxWidth="240" MinWidth="120"
+                              ToolTip.Tip="{Binding Url}" x:Name="TabButton">
+                        <Button.ContextMenu>
+                          <ContextMenu>
+                            <MenuItem Header="Close" InputGesture="Ctrl+W" Command="{Binding CloseCommand}" />
+                            <MenuItem Header="Close others" Command="{Binding CloseOthersCommand}" />
+                            <MenuItem Header="Close all" Command="{Binding CloseAllCommand}" />
+                            <Separator />
+                            <MenuItem Header="Duplicate" Command="{Binding DuplicateCommand}" />
+                          </ContextMenu>
+                        </Button.ContextMenu>
+                        <Grid ColumnDefinitions="Auto,*,22">
+                          <TextBlock Classes="method" Text="{Binding MethodLabel}" c:Tint.Method="{Binding MethodLabel}" Margin="0,0,7,0" />
+                          <TextBlock Grid.Column="1" Text="{Binding DisplayName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <Panel Grid.Column="2" Margin="6,0,0,0">
+                            <Ellipse Classes="dirty" Width="7" Height="7" Fill="{DynamicResource Muted}" IsVisible="{Binding Dirty}" HorizontalAlignment="Center" />
+                            <Button Classes="ghost icon tabclose" Command="{Binding CloseCommand}" Padding="4" MinWidth="18" MinHeight="18" ToolTip.Tip="Close (Ctrl+W)">
+                              <PathIcon Data="{StaticResource IconClose}" Width="8" Height="8" />
+                            </Button>
+                          </Panel>
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Classes="ghost icon" Command="{Binding NewRequestCommand}" Margin="6,0" ToolTip.Tip="New request (Ctrl+N)" IsVisible="{Binding HasTabs}">
+                  <PathIcon Data="{StaticResource IconPlus}" Width="11" Height="11" />
+                </Button>
+              </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0">
+              <StackPanel Orientation="Horizontal" Spacing="4" Margin="10,0,8,0" VerticalAlignment="Center">
+                <ComboBox ItemsSource="{Binding EnvOptions}" SelectedItem="{Binding SelectedEnv}" Width="190" Height="28" MinHeight="28" Padding="10,0,0,0"
+                          VerticalAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Active environment">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:EnvOption">
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Classes="ghost icon" ToolTip.Tip="Menu">
+                  <PathIcon Data="{StaticResource IconMore}" />
+                  <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                      <MenuItem Header="Environments…" Command="{Binding ManageEnvironmentsCommand}" />
+                      <MenuItem Header="Import…" Command="{Binding ImportCommand}" />
+                      <Separator />
+                      <MenuItem Header="Switch theme" Command="{Binding ToggleThemeCommand}" />
+                      <MenuItem Header="Settings…" Command="{Binding OpenSettingsCommand}" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                </Button>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+
+        <v:RequestPanel Grid.Row="1" x:Name="Editor" DataContext="{Binding ActiveTab}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).HasTabs}" />
+
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding NoTabs}">
+          <StackPanel MaxWidth="780" Margin="48,0" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="32" Width="780">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Bellow" FontSize="22" FontWeight="SemiBold" />
+              <TextBlock Classes="muted" Text="Build a request, send it, and keep the ones you use in a collection." />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,40,*">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="label" Text="Start" Margin="10,0,0,8" />
+                <Button Classes="row item link" Command="{Binding NewRequestCommand}">
+                  <Grid ColumnDefinitions="26,*,Auto">
+                    <PathIcon Data="{StaticResource IconPlus}" Width="13" Height="13" HorizontalAlignment="Left" />
+                    <TextBlock Grid.Column="1" Text="New HTTP request" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="faint small" Text="Ctrl+N" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+                <Button Classes="row item link" Command="{Binding NewWebSocketCommand}">
+                  <Grid ColumnDefinitions="26,*,Auto">
+                    <PathIcon Data="{StaticResource IconSwap}" Width="13" Height="13" HorizontalAlignment="Left" />
+                    <TextBlock Grid.Column="1" Text="New WebSocket" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+                <Button Classes="row item link" Command="{Binding ImportCommand}">
+                  <Grid ColumnDefinitions="26,*,Auto">
+                    <PathIcon Data="{StaticResource IconImport}" Width="13" Height="13" HorizontalAlignment="Left" />
+                    <TextBlock Grid.Column="1" Text="Import curl or Postman" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+                <Button Classes="row item link" Command="{Binding ManageEnvironmentsCommand}">
+                  <Grid ColumnDefinitions="26,*,Auto">
+                    <PathIcon Data="{StaticResource IconLayers}" Width="13" Height="13" HorizontalAlignment="Left" />
+                    <TextBlock Grid.Column="1" Text="Environments" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+                <Button Classes="row item link" Command="{Binding OpenSettingsCommand}">
+                  <Grid ColumnDefinitions="26,*,Auto">
+                    <PathIcon Data="{StaticResource IconSliders}" Width="13" Height="13" HorizontalAlignment="Left" />
+                    <TextBlock Grid.Column="1" Text="Settings" VerticalAlignment="Center" />
+                  </Grid>
+                </Button>
+              </StackPanel>
+
+              <StackPanel Grid.Column="2" Spacing="2">
+                <TextBlock Classes="label" Text="Recent" Margin="10,0,0,8" />
+                <ItemsControl ItemsSource="{Binding Recent}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HistoryRow">
+                      <Button Classes="row item" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Url}" Margin="0,0,0,2">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                          <TextBlock Classes="method" Text="{Binding Method}" c:Tint.Method="{Binding Method}" Width="50" />
+                          <TextBlock Grid.Column="1" Text="{Binding Url}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,10,0" />
+                          <TextBlock Grid.Column="2" Classes="small mono" Text="{Binding Status}" c:Tint.Status="{Binding Code}" VerticalAlignment="Center" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="faint" Text="Requests you send show up here." Margin="10,6,0,0" IsVisible="{Binding NoHistory}" />
+              </StackPanel>
+            </Grid>
+
+            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="10,18,0,0">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="label" Text="Tips" />
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="Paste a curl command into the URL bar and it becomes a request. The Code button turns any request into curl, Python, JavaScript, Go or C#." />
+                <TextBlock Classes="muted" TextWrapping="Wrap"><Run Text="Use variables anywhere as " /><Run FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Fg}" Text="{}{{name}}" /><Run Text=". They come from the environment picked at the top right. " /><Run FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Fg}" Text="{}{{$guid}}" /><Run Text=" and " /><Run FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{DynamicResource Fg}" Text="{}{{$timestamp}}" /><Run Text=" are built in." /></TextBlock>
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="Collections are plain JSON files, one per request, so you can keep them in git next to your code." />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+
+    <Border Background="{DynamicResource Scrim}" IsVisible="{Binding HasModal}">
+      <v:Modals DataContext="{Binding Modal}" />
+    </Border>
+
+    <Border IsVisible="{Binding ToastVisible}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" Padding="14,8"
+            CornerRadius="5" Background="{DynamicResource Fg}">
+      <TextBlock Text="{Binding ToastText}" Foreground="{DynamicResource Bg}" FontWeight="Medium" />
+    </Border>
+  </Panel>
+</Window>

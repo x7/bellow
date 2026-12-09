@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<SyntaxDefinition name="GraphQL" extensions=".graphql" xmlns="http://icsharpcode.net/sharpdevelop/syntaxdefinition/2008">
+  <Color name="Comment" foreground="Gray" />
+  <Color name="String" foreground="Green" />
+  <Color name="Keyword" foreground="Blue" />
+  <Color name="Flag" foreground="Orange" />
+  <Color name="TypeName" foreground="Navy" />
+  <RuleSet>
+    <Span color="Comment" begin="\#" />
+    <Span color="String" multiline="true" begin="&quot;&quot;&quot;" end="&quot;&quot;&quot;" />
+    <Span color="String">
+      <Begin>"</Begin>
+      <End>"</End>
+      <RuleSet>
+        <Span begin="\\" end="." />
+      </RuleSet>
+    </Span>
+    <Keywords color="Keyword">
+      <Word>query</Word><Word>mutation</Word><Word>subscription</Word><Word>fragment</Word><Word>on</Word>
+      <Word>true</Word><Word>false</Word><Word>null</Word>
+    </Keywords>
+    <Rule color="Flag">\$\w+|@\w+</Rule>
+    <Rule color="TypeName">\b[A-Z]\w*\b</Rule>
+  </RuleSet>
+</SyntaxDefinition>

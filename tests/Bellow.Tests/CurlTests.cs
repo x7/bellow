@@ -77,4 +77,22 @@ public class CurlTests {
         Assert.Equal("{\"name\": \"it's\"}", back.Body.Text);
         Assert.Contains(back.Headers, h => h.Value == "Bearer t0k");
     }
+
+    [Fact]
+    public void ExportKeepsOneContentTypeAndAuth() {
+        var spec = new RequestSpec {
+            Method = "POST",
+            Url = "https://api.x.io/items",
+            Headers = [new KeyValue("content-type", "application/vnd.api+json"), new KeyValue("Authorization", "old")],
+            Body = new BodySpec { Kind = BodyKind.Json, Text = "{}" },
+            Auth = new AuthSpec { Kind = AuthKind.Bearer, Token = "t0k" }
+        };
+
+        var back = Curl.Parse(Curl.Export(spec, new Dictionary<string, string>()));
+
+        var types = back.Headers.Where(h => h.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)).ToList();
+        var auths = back.Headers.Where(h => h.Key == "Authorization").ToList();
+        Assert.Equal("application/vnd.api+json", Assert.Single(types).Value);
+        Assert.Equal("Bearer t0k", Assert.Single(auths).Value);
+    }
 }

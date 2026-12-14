@@ -382,14 +382,25 @@ public static class Curl {
         var url = HttpEngine.WithQueryAuth(R(spec.Url), spec.Auth, vars);
         lines.Add(method == "GET" ? $"curl {Quote(url)}" : $"curl -X {method} {Quote(url)}");
 
-        foreach(var h in spec.Headers.Where(h => h.Enabled && h.Key.Length > 0)) {
-            lines.Add($"-H {Quote(R(h.Key) + ": " + R(h.Value))}");
+        var authKey = HttpEngine.AuthHeader(spec.Auth, vars)?.Key;
+        var headers = spec.Headers
+            .Where(h => h.Enabled && h.Key.Trim().Length > 0)
+            .Select(h => new KeyValue(R(h.Key.Trim()), R(h.Value)))
+            .Where(h => !SameName(h.Key, authKey))
+            .ToList();
+        foreach(var h in headers) {
+            lines.Add($"-H {Quote(h.Key + ": " + h.Value)}");
         }
 
+        var hasType = headers.Any(h => SameName(h.Key, "Content-Type"));
         lines.AddRange(AuthLines(spec.Auth, R));
-        lines.AddRange(BodyLines(spec.Body, CodeGen.BodyText(spec.Body, vars), R));
+        lines.AddRange(BodyLines(spec.Body, CodeGen.BodyText(spec.Body, vars), R, hasType));
 
         return string.Join(" \\\n  ", lines);
+    }
+
+    static bool SameName(string key, string? other) {
+        return key.Equals(other, StringComparison.OrdinalIgnoreCase);
     }
 
     static IEnumerable<string> AuthLines(AuthSpec auth, Func<string, string> r) {
@@ -406,7 +417,7 @@ public static class Curl {
         }
     }
 
-    static IEnumerable<string> BodyLines(BodySpec body, string text, Func<string, string> r) {
+    static IEnumerable<string> BodyLines(BodySpec body, string text, Func<string, string> r, bool hasType) {
         var fields = body.Fields.Where(f => f.Enabled && f.Key.Length > 0).ToList();
         if(body.Kind == BodyKind.Form) {
             return fields.Select(f => $"--data-urlencode {Quote(r(f.Key) + "=" + r(f.Value))}");
@@ -421,7 +432,12 @@ public static class Curl {
             return [];
         }
 
-        return [$"-H {Quote("Content-Type: " + type)}", $"--data-raw {Quote(text)}"];
+        var data = $"--data-raw {Quote(text)}";
+        if(hasType) {
+            return [data];
+        }
+
+        return [$"-H {Quote("Content-Type: " + type)}", data];
     }
 
     public static string Quote(string s) {

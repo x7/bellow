@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Bellow.Core;
 
 public static class QueryString {
@@ -53,10 +55,20 @@ public static class QueryString {
     }
 
     public static string Encode(string s) {
-        var tmp = Uri.EscapeDataString(s);
+        var buf = new StringBuilder();
+        var pos = 0;
+        foreach(var (start, len, _) in Variables.Find(s)) {
+            buf.Append(Escape(s[pos..start]));
+            buf.Append(s, start, len);
+            pos = start + len;
+        }
 
-        return tmp.Replace("%7B%7B", "{{").Replace("%7D%7D", "}}").Replace("%24", "$");
+        buf.Append(Escape(s[pos..]));
+
+        return buf.ToString();
     }
+
+    static string Escape(string s) => Uri.EscapeDataString(s).Replace("%24", "$");
 
     public static string Decode(string s) {
         try {

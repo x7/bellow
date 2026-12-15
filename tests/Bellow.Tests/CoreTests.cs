@@ -28,6 +28,16 @@ public class CoreTests {
     }
 
     [Fact]
+    public void QueryBuildKeepsSpacedVariables() {
+        var vars = new Dictionary<string, string> { ["term"] = "cats" };
+        var url = "https://x.io/search?q={{ term }}&page=1";
+        var rebuilt = QueryString.Build(url, QueryString.Parse(url));
+
+        Assert.Equal(url, rebuilt);
+        Assert.Equal("https://x.io/search?q=cats&page=1", Variables.Resolve(rebuilt, vars));
+    }
+
+    [Fact]
     public void PrettyJsonKeepsNumbersAndUnicode() {
         var pretty = Format.PrettyJson("{\"n\":12345678901234567890,\"s\":\"héllo\"}");
 

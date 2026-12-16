@@ -3,9 +3,14 @@ using System.Text;
 namespace Bellow.Core;
 
 public static class Curl {
+    const string ShortWithValue = "AbCcDdEeFHKmoPQrTtUuwXxYyz";
+
     static readonly HashSet<string> ValueFlags = [
         "-o", "--output", "-m", "--max-time", "--connect-timeout", "-w", "--write-out",
-        "--retry", "-x", "--proxy", "--cacert", "--cert", "--key", "-c", "--cookie-jar", "-T", "--upload-file"
+        "--retry", "-x", "--proxy", "--cacert", "-E", "--cert", "--key", "-c", "--cookie-jar", "-T", "--upload-file",
+        "-C", "--continue-at", "-D", "--dump-header", "-K", "--config", "-P", "--ftp-port", "-Q", "--quote",
+        "-r", "--range", "-t", "--telnet-option", "-U", "--proxy-user", "-Y", "--speed-limit", "-y", "--speed-time",
+        "-z", "--time-cond", "--resolve", "--max-redirs"
     ];
 
     public static bool LooksLikeCurl(string text) {
@@ -42,18 +47,9 @@ public static class Curl {
     }
 
     static int ParseArg(List<string> args, int i, RequestSpec spec, List<string> data, ParseState state) {
+        SplitShort(args, i);
         var arg = args[i];
         var next = i + 1 < args.Count ? args[i + 1] : "";
-
-        if(arg.StartsWith("-X") && arg.Length > 2) {
-            spec.Method = arg[2..].ToUpperInvariant();
-            return i;
-        }
-
-        if(arg.StartsWith("-H") && arg.Length > 2) {
-            AddHeader(spec, arg[2..]);
-            return i;
-        }
 
         switch(arg) {
             case "-X":
@@ -122,6 +118,17 @@ public static class Curl {
         }
 
         return i;
+    }
+
+    static void SplitShort(List<string> args, int i) {
+        var arg = args[i];
+        if(arg.Length < 3 || arg[0] != '-' || arg[1] == '-') {
+            return;
+        }
+
+        var rest = arg[2..];
+        args[i] = arg[..2];
+        args.Insert(i + 1, ShortWithValue.Contains(arg[1]) ? rest : "-" + rest);
     }
 
     static void AddHeader(RequestSpec spec, string raw) {

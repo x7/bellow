@@ -37,6 +37,30 @@ public class CurlTests {
         Assert.Equal("secret", spec.Auth.Password);
     }
 
+    [Theory]
+    [InlineData("curl -sX POST https://x.io/a", "POST")]
+    [InlineData("curl -sSXDELETE https://x.io/a", "DELETE")]
+    [InlineData("curl -sSLo out.bin https://x.io/a", "GET")]
+    [InlineData("curl -r 0-99 https://x.io/a", "GET")]
+    [InlineData("curl -kI https://x.io/a", "HEAD")]
+    public void GroupedShortFlags(string cmd, string method) {
+        var spec = Curl.Parse(cmd);
+
+        Assert.Equal(method, spec.Method);
+        Assert.Equal("https://x.io/a", spec.Url);
+    }
+
+    [Fact]
+    public void ValuesAttachedToShortFlags() {
+        var spec = Curl.Parse("curl -subob:secret -d'{\"a\":1}' -H'X-Id: 5' https://x.io/a");
+
+        Assert.Equal("POST", spec.Method);
+        Assert.Equal("https://x.io/a", spec.Url);
+        Assert.Equal("{\"a\":1}", spec.Body.Text);
+        Assert.Equal("bob", spec.Auth.Username);
+        Assert.Equal("5", spec.Headers[0].Value);
+    }
+
     [Fact]
     public void MultipartWithFile() {
         var spec = Curl.Parse("curl -F name=avatar -F 'file=@/tmp/a.png;type=image/png' https://x.io/upload");

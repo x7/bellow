@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bellow
+Comment=API client
+Exec=bellow
+Terminal=false
+Categories=Development;
+StartupWMClass=bellow

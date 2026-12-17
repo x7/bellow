@@ -45,6 +45,14 @@ Bellow is written in C# with [Avalonia](https://avaloniaui.net) and compiles to 
 
 ![Light theme](docs/light.png)
 
+## Install
+
+Download the [latest build](https://github.com/x7/bellow/releases/latest).
+
+- **Windows:** unpack `bellow-windows.zip` and run `bellow.exe`.
+- **macOS:** unpack `bellow-macos-arm64.zip` (Apple silicon) or `bellow-macos-x64.zip` (Intel) and move `Bellow.app` to Applications. The app isn't notarized, so macOS will ask you to allow it in Privacy & Security the first time.
+- **Linux (x86-64):** unpack `bellow-linux.tar.gz` and run `bellow`, or `install.sh` to add it to your app menu.
+
 ## Building
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).

@@ -9,6 +9,10 @@ namespace Bellow.Core;
 public enum BodyFormat { Text, Json, Xml, Html, Image, Binary }
 
 public static class Format {
+    static Format() {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+    }
+
     public static BodyFormat Detect(string contentType, byte[] body) {
         var ct = contentType.ToLowerInvariant();
         if(ct.StartsWith("image/") && !ct.Contains("svg")) {

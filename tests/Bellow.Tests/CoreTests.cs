@@ -63,4 +63,11 @@ public class CoreTests {
         Assert.Null(Format.JsonError("{\"a\": {{num}}}"));
         Assert.StartsWith("Line 2", Format.JsonError("{\n\"a\": }"));
     }
+
+    [Fact]
+    public void DecodesLegacyCharsets() {
+        Assert.Equal("Café €5", Format.Decode([0x43, 0x61, 0x66, 0xe9, 0x20, 0x80, 0x35], "text/html; charset=windows-1252"));
+        Assert.Equal("こんにちは", Format.Decode([0x82, 0xb1, 0x82, 0xf1, 0x82, 0xc9, 0x82, 0xbf, 0x82, 0xcd], "text/plain; charset=Shift_JIS"));
+        Assert.Equal("héllo", Format.Decode("héllo"u8.ToArray(), "application/json"));
+    }
 }

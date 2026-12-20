@@ -176,8 +176,25 @@ public class HttpEngine : IDisposable {
         }
 
         msg.Content ??= new ByteArrayContent([]);
+        if(msg.Content is MultipartContent && key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)) {
+            value = WithBoundary(value, msg.Content.Headers.ContentType);
+        }
+
         msg.Content.Headers.Remove(key);
         msg.Content.Headers.TryAddWithoutValidation(key, value);
+    }
+
+    static string WithBoundary(string value, MediaTypeHeaderValue? current) {
+        var boundary = current?.Parameters.FirstOrDefault(p => p.Name.Equals("boundary", StringComparison.OrdinalIgnoreCase))?.Value;
+        var parts = value.Split(';').Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+        if(boundary == null || parts.Count == 0 || !parts[0].StartsWith("multipart/", StringComparison.OrdinalIgnoreCase)) {
+            return value;
+        }
+
+        parts.RemoveAll(p => p.StartsWith("boundary=", StringComparison.OrdinalIgnoreCase));
+        parts.Add("boundary=" + boundary);
+
+        return string.Join("; ", parts);
     }
 
     static void ApplyAuth(HttpRequestMessage msg, AuthSpec auth, IReadOnlyDictionary<string, string> vars) {

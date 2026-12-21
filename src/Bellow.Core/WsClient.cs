@@ -20,7 +20,7 @@ public class WsClient : IAsyncDisposable {
         await Close();
 
         var url = Variables.Resolve(spec.Url.Trim(), vars);
-        if(!url.Contains("://")) {
+        if(!Urls.HasScheme(url)) {
             url = "ws://" + url;
         }
 

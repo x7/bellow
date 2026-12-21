@@ -18,6 +18,17 @@ public static class Paths {
     }
 }
 
+public static class Urls {
+    public static bool HasScheme(string url) {
+        var sep = url.IndexOf("://", StringComparison.Ordinal);
+        if(sep <= 0 || !char.IsAsciiLetter(url[0])) {
+            return false;
+        }
+
+        return url[..sep].All(c => char.IsAsciiLetterOrDigit(c) || c is '+' or '-' or '.');
+    }
+}
+
 public static class Mime {
     static readonly Dictionary<string, string> Types = new(StringComparer.OrdinalIgnoreCase) {
         [".json"] = "application/json",

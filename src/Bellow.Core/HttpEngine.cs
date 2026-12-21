@@ -136,7 +136,7 @@ public class HttpEngine : IDisposable {
             throw new UriFormatException($"The URL uses {{{{{missing[0]}}}}}, which isn't defined. Pick an environment that sets it.");
         }
 
-        if(!url.Contains("://")) {
+        if(!Urls.HasScheme(url)) {
             url = "http://" + url;
         }
 

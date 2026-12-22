@@ -24,6 +24,18 @@ public class CodeGenTests {
     }
 
     [Theory]
+    [InlineData("localhost:3000/users", "http://localhost:3000/users")]
+    [InlineData("{{host}}/users", "http://localhost:3000/users")]
+    [InlineData("https://api.x.io/users", "https://api.x.io/users")]
+    [InlineData("{{missing}}/users", "{{missing}}/users")]
+    public void FlattenAddsHttpLikeTheEngine(string url, string expected) {
+        var spec = new RequestSpec { Url = url };
+        var vars = new Dictionary<string, string> { ["host"] = "localhost:3000" };
+
+        Assert.Equal(expected, CodeGen.Flatten(spec, vars).Url);
+    }
+
+    [Theory]
     [InlineData(CodeLang.Python, "requests.post(url, headers=headers, data=payload)")]
     [InlineData(CodeLang.JavaScript, "method: \"POST\",")]
     [InlineData(CodeLang.Go, "http.NewRequest(\"POST\", \"https://api.x.io/users?page=1\", body)")]

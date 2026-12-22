@@ -57,9 +57,14 @@ public static class CodeGen {
     public static FlatRequest Flatten(RequestSpec spec, IReadOnlyDictionary<string, string> vars) {
         string R(string s) => Variables.Resolve(s, vars);
 
+        var url = R(spec.Url.Trim());
+        if(url.Length > 0 && !Urls.HasScheme(url) && Variables.Missing(url, vars).Count == 0) {
+            url = "http://" + url;
+        }
+
         var ret = new FlatRequest {
             Method = spec.Method.Trim().ToUpperInvariant(),
-            Url = HttpEngine.WithQueryAuth(R(spec.Url.Trim()), spec.Auth, vars),
+            Url = HttpEngine.WithQueryAuth(url, spec.Auth, vars),
             Kind = spec.Body.Kind == BodyKind.GraphQL ? BodyKind.Json : spec.Body.Kind,
             Text = BodyText(spec.Body, vars)
         };

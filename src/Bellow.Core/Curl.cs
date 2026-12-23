@@ -387,7 +387,8 @@ public static class Curl {
         var lines = new List<string>();
         var method = spec.Method.ToUpperInvariant();
         var url = HttpEngine.WithQueryAuth(R(spec.Url), spec.Auth, vars);
-        lines.Add(method == "GET" ? $"curl {Quote(url)}" : $"curl -X {method} {Quote(url)}");
+        var hasBody = spec.Body.Kind != BodyKind.None;
+        lines.Add(method == "GET" && !hasBody ? $"curl {Quote(url)}" : $"curl -X {method} {Quote(url)}");
 
         var authKey = HttpEngine.AuthHeader(spec.Auth, vars)?.Key;
         var headers = spec.Headers

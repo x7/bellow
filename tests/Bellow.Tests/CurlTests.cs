@@ -102,6 +102,30 @@ public class CurlTests {
         Assert.Contains(back.Headers, h => h.Value == "Bearer t0k");
     }
 
+    [Theory]
+    [InlineData(BodyKind.Json)]
+    [InlineData(BodyKind.Form)]
+    [InlineData(BodyKind.Multipart)]
+    public void ExportKeepsGetWhenThereIsABody(BodyKind kind) {
+        var spec = new RequestSpec {
+            Method = "GET",
+            Url = "https://api.x.io/search",
+            Body = new BodySpec { Kind = kind, Text = "{\"query\": {}}", Fields = [new KeyValue("q", "1")] }
+        };
+
+        var cmd = Curl.Export(spec, new Dictionary<string, string>());
+
+        Assert.StartsWith("curl -X GET ", cmd);
+        Assert.Equal("GET", Curl.Parse(cmd).Method);
+    }
+
+    [Fact]
+    public void ExportOmitsGetWithoutABody() {
+        var spec = new RequestSpec { Method = "GET", Url = "https://api.x.io/items" };
+
+        Assert.Equal("curl 'https://api.x.io/items'", Curl.Export(spec, new Dictionary<string, string>()));
+    }
+
     [Fact]
     public void ExportKeepsOneContentTypeAndAuth() {
         var spec = new RequestSpec {

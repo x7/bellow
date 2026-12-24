@@ -43,6 +43,11 @@ public class EngineTests : IDisposable {
 
         ctx.Response.StatusCode = ctx.Request.Url.AbsolutePath == "/missing" ? 404 : 200;
         ctx.Response.ContentType = "text/plain; charset=utf-8";
+        if(ctx.Request.Url.AbsolutePath == "/redirect") {
+            ctx.Response.StatusCode = int.Parse(ctx.Request.QueryString["code"]!);
+            ctx.Response.RedirectLocation = ctx.Request.QueryString["to"];
+        }
+
         await ctx.Response.OutputStream.WriteAsync(bytes);
         ctx.Response.Close();
     }
@@ -96,5 +101,81 @@ public class EngineTests : IDisposable {
 
         var typo = await engine.Send(new RequestSpec { Url = "htps://google.com" }, vars, CancellationToken.None);
         Assert.Equal("Can't send htps:// URLs. Use http:// or https://", typo.Error);
+    }
+
+    async Task<ResponseData> SendRedirected(int code, string to, string method = "GET", bool follow = true) {
+        using var engine = new HttpEngine(new Settings { FollowRedirects = follow });
+        var spec = new RequestSpec {
+            Method = method,
+            Url = $"{prefix}redirect?code={code}&to={Uri.EscapeDataString(to)}",
+            Headers = [new KeyValue("X-Env", "dev")],
+            Body = method == "GET" ? new BodySpec() : new BodySpec { Kind = BodyKind.Json, Text = "{\"a\": 1}" },
+            Auth = new AuthSpec { Kind = AuthKind.Bearer, Token = "t0k" }
+        };
+
+        return await engine.Send(spec, new Dictionary<string, string>(), CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(301)]
+    [InlineData(302)]
+    [InlineData(307)]
+    [InlineData(308)]
+    public async Task KeepsAuthOnRedirectsWithinTheSameSite(int code) {
+        var res = await SendRedirected(code, "/users/");
+        var text = Encoding.UTF8.GetString(res.Body);
+
+        Assert.Equal(200, res.Status);
+        Assert.StartsWith("GET /users/", text);
+        Assert.Contains("Authorization: Bearer t0k", text);
+        Assert.Contains("X-Env: dev", text);
+    }
+
+    [Fact]
+    public async Task DropsAuthOnRedirectsToAnotherSite() {
+        using var other = new EngineTests();
+
+        var res = await SendRedirected(302, other.prefix + "users/");
+        var text = Encoding.UTF8.GetString(res.Body);
+
+        Assert.Equal(200, res.Status);
+        Assert.StartsWith("GET /users/", text);
+        Assert.DoesNotContain("Authorization", text);
+    }
+
+    [Theory]
+    [InlineData(301, "GET")]
+    [InlineData(302, "GET")]
+    [InlineData(303, "GET")]
+    [InlineData(307, "POST")]
+    [InlineData(308, "POST")]
+    public async Task RedirectedPostKeepsItsBodyOnlyWhenTheMethodStays(int code, string method) {
+        var res = await SendRedirected(code, "/things/", "POST");
+        var text = Encoding.UTF8.GetString(res.Body);
+
+        Assert.StartsWith(method + " /things/", text);
+        Assert.Equal(method == "POST", text.EndsWith("{\"a\": 1}"));
+    }
+
+    [Fact]
+    public async Task ShowsTheRedirectWhenNotFollowing() {
+        var res = await SendRedirected(302, "/users/", follow: false);
+
+        Assert.Equal(302, res.Status);
+        Assert.Contains(res.Headers, h => h.Key == "Location" && h.Value == "/users/");
+    }
+
+    [Theory]
+    [InlineData("http://x.io/a", "https://x.io/a", true)]
+    [InlineData("https://x.io/a", "/b", true)]
+    [InlineData("https://x.io/a", "https://api.x.io/a", false)]
+    [InlineData("https://x.io/a", "https://x.io:8443/a", false)]
+    public void RedirectSendsAuthOnlyToTheSameSite(string from, string to, bool sent) {
+        var msg = new HttpRequestMessage(HttpMethod.Get, from);
+        msg.Headers.TryAddWithoutValidation("Authorization", "Bearer t0k");
+        var resp = new HttpResponseMessage(HttpStatusCode.Found);
+        resp.Headers.TryAddWithoutValidation("Location", to);
+
+        Assert.Equal(sent, Redirects.Next(msg, resp)!.Headers.Contains("Authorization"));
     }
 }

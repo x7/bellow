@@ -31,6 +31,8 @@ public class HttpEngine : IDisposable {
         "Content-Location", "Content-MD5", "Content-Range", "Expires", "Last-Modified", "Allow"
     };
 
+    const int MaxRedirects = 50;
+
     readonly CookieContainer cookies = new();
     HttpClient client;
     Settings settings;
@@ -51,7 +53,7 @@ public class HttpEngine : IDisposable {
 
     HttpClient Build(Settings s) {
         var handler = new SocketsHttpHandler {
-            AllowAutoRedirect = s.FollowRedirects,
+            AllowAutoRedirect = false,
             AutomaticDecompression = DecompressionMethods.All,
             CookieContainer = cookies,
             UseCookies = true,
@@ -92,7 +94,7 @@ public class HttpEngine : IDisposable {
 
         var sw = Stopwatch.StartNew();
         try {
-            using var resp = await client.SendAsync(msg, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            using var resp = await SendFollowing(msg, timeout.Token);
             ret.Waiting = sw.Elapsed;
             ret.Status = (int)resp.StatusCode;
             ret.Reason = resp.ReasonPhrase ?? "";
@@ -112,6 +114,23 @@ public class HttpEngine : IDisposable {
         }
 
         return ret;
+    }
+
+    // SocketsHttpHandler drops Authorization on every redirect, even within the same site, so redirects are followed here
+    async Task<HttpResponseMessage> SendFollowing(HttpRequestMessage msg, CancellationToken ct) {
+        var resp = await client.SendAsync(msg, HttpCompletionOption.ResponseHeadersRead, ct);
+        for(int n = 0; settings.FollowRedirects && n < MaxRedirects; n++) {
+            var next = Redirects.Next(msg, resp);
+            if(next == null) {
+                break;
+            }
+
+            resp.Dispose();
+            msg = next;
+            resp = await client.SendAsync(msg, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+
+        return resp;
     }
 
     static string Describe(Exception e) {

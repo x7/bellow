@@ -94,7 +94,7 @@ public class HttpEngine : IDisposable {
 
         var sw = Stopwatch.StartNew();
         try {
-            using var resp = await SendFollowing(msg, timeout.Token);
+            using var resp = await SendFollowing(msg, AuthHeader(spec.Auth, vars)?.Key, timeout.Token);
             ret.Waiting = sw.Elapsed;
             ret.Status = (int)resp.StatusCode;
             ret.Reason = resp.ReasonPhrase ?? "";
@@ -117,10 +117,10 @@ public class HttpEngine : IDisposable {
     }
 
     // SocketsHttpHandler drops Authorization on every redirect, even within the same site, so redirects are followed here
-    async Task<HttpResponseMessage> SendFollowing(HttpRequestMessage msg, CancellationToken ct) {
+    async Task<HttpResponseMessage> SendFollowing(HttpRequestMessage msg, string? authHeader, CancellationToken ct) {
         var resp = await client.SendAsync(msg, HttpCompletionOption.ResponseHeadersRead, ct);
         for(int n = 0; settings.FollowRedirects && n < MaxRedirects; n++) {
-            var next = Redirects.Next(msg, resp);
+            var next = Redirects.Next(msg, resp, authHeader);
             if(next == null) {
                 break;
             }

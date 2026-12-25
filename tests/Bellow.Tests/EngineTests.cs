@@ -144,6 +144,29 @@ public class EngineTests : IDisposable {
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SendsApiKeyAndCookieOnRedirectsOnlyToTheSameSite(bool sameSite) {
+        using var other = new EngineTests();
+        using var engine = new HttpEngine(new Settings());
+        var to = (sameSite ? prefix : other.prefix) + "users/";
+        var spec = new RequestSpec {
+            Url = $"{prefix}redirect?code=302&to={Uri.EscapeDataString(to)}",
+            Headers = [new KeyValue("Cookie", "sid=s3ss"), new KeyValue("X-Env", "dev")],
+            Auth = new AuthSpec { Kind = AuthKind.ApiKey, KeyName = "{{header}}", KeyValue = "k3y" }
+        };
+
+        var res = await engine.Send(spec, new Dictionary<string, string> { ["header"] = "X-Api-Key" }, CancellationToken.None);
+        var text = Encoding.UTF8.GetString(res.Body);
+
+        Assert.Equal(200, res.Status);
+        Assert.StartsWith("GET /users/", text);
+        Assert.Contains("X-Env: dev", text);
+        Assert.Equal(sameSite, text.Contains("k3y"));
+        Assert.Equal(sameSite, text.Contains("s3ss"));
+    }
+
+    [Theory]
     [InlineData(301, "GET")]
     [InlineData(302, "GET")]
     [InlineData(303, "GET")]

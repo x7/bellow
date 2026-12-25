@@ -3,7 +3,7 @@ using System.Net;
 namespace Bellow.Core;
 
 public static class Redirects {
-    public static HttpRequestMessage? Next(HttpRequestMessage msg, HttpResponseMessage resp) {
+    public static HttpRequestMessage? Next(HttpRequestMessage msg, HttpResponseMessage resp, string? authHeader = null) {
         var from = msg.RequestUri!;
         var to = Target(from, resp);
         if(to == null) {
@@ -14,7 +14,8 @@ public static class Redirects {
         var keepBody = method == msg.Method;
         var next = new HttpRequestMessage(method, to) { Content = keepBody ? msg.Content : null };
         foreach(var h in msg.Headers.NonValidated) {
-            var drop = Is(h.Key, "Authorization") && !SameSite(from, to) || Is(h.Key, "Transfer-Encoding") && !keepBody;
+            var login = Is(h.Key, "Authorization") || Is(h.Key, "Cookie") || Is(h.Key, authHeader);
+            var drop = login && !SameSite(from, to) || Is(h.Key, "Transfer-Encoding") && !keepBody;
             if(!drop) {
                 next.Headers.TryAddWithoutValidation(h.Key, h.Value);
             }
@@ -23,7 +24,7 @@ public static class Redirects {
         return next;
     }
 
-    static bool Is(string key, string name) => key.Equals(name, StringComparison.OrdinalIgnoreCase);
+    static bool Is(string key, string? name) => key.Equals(name, StringComparison.OrdinalIgnoreCase);
 
     static Uri? Target(Uri from, HttpResponseMessage resp) {
         var loc = resp.Headers.Location;

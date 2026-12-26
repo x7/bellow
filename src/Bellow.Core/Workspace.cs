@@ -12,6 +12,11 @@ public class TreeNode {
 }
 
 public class Workspace {
+    // Environment files this workspace has read or written. Saving never deletes or overwrites any other file.
+    readonly HashSet<string> known = new(FileNames);
+
+    static StringComparer FileNames => OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+
     public string Root { get; }
     public string CollectionsDir => Path.Combine(Root, "collections");
     public string EnvironmentsDir => Path.Combine(Root, "environments");
@@ -41,25 +46,37 @@ public class Workspace {
     public void SaveHistory(List<HistoryEntry> h) => Write(Path.Combine(Root, "history.json"), h, BellowJson.Default.ListHistoryEntry);
 
     public List<EnvironmentSpec> LoadEnvironments() {
-        return Directory.EnumerateFiles(EnvironmentsDir, "*.json")
-            .Select(f => Read(f, BellowJson.Default.EnvironmentSpec))
-            .OfType<EnvironmentSpec>()
-            .OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var ret = new List<EnvironmentSpec>();
+        foreach(var file in Directory.EnumerateFiles(EnvironmentsDir, "*.json")) {
+            if(Read(file, BellowJson.Default.EnvironmentSpec) is { } env) {
+                known.Add(file);
+                ret.Add(env);
+            }
+        }
+
+        return ret.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public void SaveEnvironments(IEnumerable<EnvironmentSpec> envs) {
-        var keep = new HashSet<string>();
+        var keep = new HashSet<string>(FileNames);
         foreach(var env in envs) {
             var file = Path.Combine(EnvironmentsDir, Paths.SafeName(env.Name) + ".json");
             keep.Add(file);
+            if(File.Exists(file) && !Owns(file)) {
+                File.Move(file, Unique(EnvironmentsDir, Path.GetFileName(file), ".bak"));
+            }
+
             Write(file, env, BellowJson.Default.EnvironmentSpec);
+            known.Add(file);
         }
 
-        foreach(var stale in Directory.EnumerateFiles(EnvironmentsDir, "*.json").Where(f => !keep.Contains(f))) {
+        foreach(var stale in Directory.EnumerateFiles(EnvironmentsDir, "*.json").Where(f => !keep.Contains(f) && Owns(f))) {
             File.Delete(stale);
+            known.Remove(stale);
         }
     }
+
+    bool Owns(string file) => known.Contains(file) && Read(file, BellowJson.Default.EnvironmentSpec) != null;
 
     public List<TreeNode> LoadTree() {
         return Directory.EnumerateDirectories(CollectionsDir)

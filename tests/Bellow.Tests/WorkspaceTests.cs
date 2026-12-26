@@ -44,6 +44,64 @@ public class WorkspaceTests : IDisposable {
     }
 
     [Fact]
+    public void SavingEnvironmentsKeepsFilesItCouldNotRead() {
+        var broken = "<<<<<<< HEAD\n{ \"name\": \"Dev\" }\n=======\n";
+        var setup = new Workspace(dir);
+        setup.SaveEnvironments([new EnvironmentSpec { Name = "Old" }, new EnvironmentSpec { Name = "Prod" }]);
+        var file = Path.Combine(setup.EnvironmentsDir, "Dev.json");
+        File.WriteAllText(file, broken);
+
+        var ws = new Workspace(dir);
+        ws.SaveEnvironments(ws.LoadEnvironments().Where(e => e.Name != "Old"));
+
+        Assert.Equal(broken, File.ReadAllText(file));
+        Assert.Equal(["Prod"], ws.LoadEnvironments().Select(e => e.Name));
+
+        ws.SaveEnvironments(ws.LoadEnvironments().Append(new EnvironmentSpec { Name = "Dev" }));
+
+        Assert.Equal(broken, File.ReadAllText(file + ".bak"));
+        Assert.Equal(["Dev", "Prod"], ws.LoadEnvironments().Select(e => e.Name));
+    }
+
+    [Fact]
+    public void SavingEnvironmentsKeepsFilesBrokenSinceLoading() {
+        var ws = new Workspace(dir);
+        ws.SaveEnvironments([new EnvironmentSpec { Name = "Dev" }, new EnvironmentSpec { Name = "Prod" }]);
+        var dev = Path.Combine(ws.EnvironmentsDir, "Dev.json");
+        var prod = Path.Combine(ws.EnvironmentsDir, "Prod.json");
+        File.WriteAllText(dev, "<<<<<<< HEAD");
+        File.WriteAllText(prod, "<<<<<<< HEAD");
+
+        ws.SaveEnvironments([new EnvironmentSpec { Name = "Dev" }]);
+
+        Assert.Equal("<<<<<<< HEAD", File.ReadAllText(dev + ".bak"));
+        Assert.Equal("<<<<<<< HEAD", File.ReadAllText(prod));
+        Assert.Equal(["Dev"], ws.LoadEnvironments().Select(e => e.Name));
+    }
+
+    [Fact]
+    public void RenamingAnEnvironmentByCaseKeepsIt() {
+        var ws = new Workspace(dir);
+        ws.SaveEnvironments([new EnvironmentSpec { Name = "Dev" }]);
+        ws.SaveEnvironments([new EnvironmentSpec { Name = "dev" }]);
+
+        Assert.Equal(["dev"], ws.LoadEnvironments().Select(e => e.Name));
+        Assert.Single(Directory.GetFiles(ws.EnvironmentsDir));
+    }
+
+    [Fact]
+    public void SavingEnvironmentsKeepsFilesAddedSinceLoading() {
+        var ws = new Workspace(dir);
+        ws.SaveEnvironments([new EnvironmentSpec { Name = "Dev" }]);
+        var envs = ws.LoadEnvironments();
+        new Workspace(dir).SaveEnvironments([new EnvironmentSpec { Name = "Dev" }, new EnvironmentSpec { Name = "Staging" }]);
+
+        ws.SaveEnvironments(envs);
+
+        Assert.Equal(["Dev", "Staging"], ws.LoadEnvironments().Select(e => e.Name));
+    }
+
+    [Fact]
     public void ImportsPostmanCollection() {
         var json = """
         {

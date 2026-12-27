@@ -25,14 +25,6 @@ public class WsClient : IAsyncDisposable {
         }
 
         socket = new ClientWebSocket();
-        foreach(var h in spec.Headers.Where(h => h.Enabled && h.Key.Length > 0)) {
-            socket.Options.SetRequestHeader(Variables.Resolve(h.Key, vars), Variables.Resolve(h.Value, vars));
-        }
-
-        if(spec.Auth.Kind == AuthKind.Bearer) {
-            socket.Options.SetRequestHeader("Authorization", "Bearer " + Variables.Resolve(spec.Auth.Token, vars));
-        }
-
         if(!settings.VerifyTls) {
             socket.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
         }
@@ -42,7 +34,8 @@ public class WsClient : IAsyncDisposable {
         timeout.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, settings.TimeoutSeconds)));
 
         try {
-            await socket.ConnectAsync(new Uri(url), timeout.Token);
+            SetHeaders(socket.Options, spec, vars);
+            await socket.ConnectAsync(new Uri(HttpEngine.WithQueryAuth(url, spec.Auth, vars)), timeout.Token);
         } catch(Exception e) when (e is WebSocketException or OperationCanceledException or UriFormatException or ArgumentException) {
             Emit(WsDirection.Error, e is OperationCanceledException ? "Connection timed out" : e.Message);
             socket.Dispose();
@@ -54,6 +47,17 @@ public class WsClient : IAsyncDisposable {
 
         Emit(WsDirection.Info, "Connected to " + url);
         _ = Task.Run(() => ReceiveLoop(socket, cts.Token));
+    }
+
+    static void SetHeaders(ClientWebSocketOptions options, RequestSpec spec, IReadOnlyDictionary<string, string> vars) {
+        foreach(var h in spec.Headers.Where(h => h.Enabled && h.Key.Length > 0)) {
+            options.SetRequestHeader(Variables.Resolve(h.Key, vars), Variables.Resolve(h.Value, vars));
+        }
+
+        var auth = HttpEngine.AuthHeader(spec.Auth, vars);
+        if(auth != null) {
+            options.SetRequestHeader(auth.Key, auth.Value);
+        }
     }
 
     public async Task Send(string text) {

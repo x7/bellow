@@ -357,15 +357,21 @@ public partial class RequestTab : ObservableObject {
             return;
         }
 
-        ws = new WsClient();
-        ws.Message += m => Dispatcher.UIThread.Post(() => WsLog.Add(new WsLine(m)));
-        ws.Closed += () => Dispatcher.UIThread.Post(OnSocketClosed);
+        var cur = new WsClient();
+        cur.Message += m => Dispatcher.UIThread.Post(() => WsLog.Add(new WsLine(m)));
+        cur.Closed += () => Dispatcher.UIThread.Post(() => OnSocketClosed(cur));
+        ws = cur;
         WsConnected = true;
-        await ws.Connect(ToSpec(), owner.Vars, owner.Settings);
-        owner.AddHistory(ToSpec(), ws.Connected ? 101 : 0, TimeSpan.Zero);
+        var spec = ToSpec();
+        await cur.Connect(spec, owner.Vars, owner.Settings);
+        owner.AddHistory(spec, cur.Connected ? 101 : 0, TimeSpan.Zero);
     }
 
-    void OnSocketClosed() {
+    void OnSocketClosed(WsClient closed) {
+        if(ws != closed) {
+            return;
+        }
+
         WsConnected = false;
         ws = null;
     }

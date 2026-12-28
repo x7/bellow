@@ -104,4 +104,31 @@ public class WsClientTests : IDisposable {
         Assert.True(closed);
         Assert.Equal(WsDirection.Error, Assert.Single(log).Direction);
     }
+
+    [Fact]
+    public async Task ClosingWhileConnectingGivesUpQuietly() {
+        var stalled = new TcpListener(IPAddress.Loopback, 0);
+        stalled.Start();
+        try {
+            await using var ws = new WsClient();
+            var log = new List<WsMessage>();
+            ws.Message += log.Add;
+            var settings = new Settings { TimeoutSeconds = 10 };
+            var vars = new Dictionary<string, string>();
+            var connect = ws.Connect(new RequestSpec { Url = "ws://" + stalled.LocalEndpoint }, vars, settings);
+            using var peer = await stalled.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.False(connect.IsCompleted);
+
+            await ws.Close();
+            await connect.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.False(ws.Connected);
+            Assert.Empty(log);
+
+            await ws.Connect(new RequestSpec { Url = url }, vars, settings);
+            Assert.True(ws.Connected);
+        } finally {
+            stalled.Stop();
+        }
+    }
 }

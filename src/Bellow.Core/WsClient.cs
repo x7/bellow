@@ -24,29 +24,38 @@ public class WsClient : IAsyncDisposable {
             url = "ws://" + url;
         }
 
-        socket = new ClientWebSocket();
+        var ws = new ClientWebSocket();
+        socket = ws;
         if(!settings.VerifyTls) {
-            socket.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
+            ws.Options.RemoteCertificateValidationCallback = (_, _, _, _) => true;
         }
 
         cts = new CancellationTokenSource();
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
+        var token = cts.Token;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, settings.TimeoutSeconds)));
 
         try {
-            SetHeaders(socket.Options, spec, vars);
-            await socket.ConnectAsync(new Uri(HttpEngine.WithQueryAuth(url, spec.Auth, vars)), timeout.Token);
+            SetHeaders(ws.Options, spec, vars);
+            await ws.ConnectAsync(new Uri(HttpEngine.WithQueryAuth(url, spec.Auth, vars)), timeout.Token);
+        } catch(Exception) when (socket != ws) {
+            ws.Dispose();
+            return;
         } catch(Exception e) when (e is WebSocketException or OperationCanceledException or UriFormatException or ArgumentException) {
             Emit(WsDirection.Error, e is OperationCanceledException ? "Connection timed out" : e.Message);
-            socket.Dispose();
+            ws.Dispose();
             socket = null;
             Closed?.Invoke();
 
             return;
         }
 
+        if(socket != ws) {
+            return;
+        }
+
         Emit(WsDirection.Info, "Connected to " + url);
-        _ = Task.Run(() => ReceiveLoop(socket, cts.Token));
+        _ = Task.Run(() => ReceiveLoop(ws, token));
     }
 
     static void SetHeaders(ClientWebSocketOptions options, RequestSpec spec, IReadOnlyDictionary<string, string> vars) {

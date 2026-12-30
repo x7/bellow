@@ -48,6 +48,10 @@ public class EngineTests : IDisposable {
             ctx.Response.RedirectLocation = ctx.Request.QueryString["to"];
         }
 
+        if(ctx.Request.Url.AbsolutePath == "/mislabeled") {
+            ctx.Response.AddHeader("Content-Encoding", ctx.Request.QueryString["encoding"]!);
+        }
+
         await ctx.Response.OutputStream.WriteAsync(bytes);
         ctx.Response.Close();
     }
@@ -101,6 +105,20 @@ public class EngineTests : IDisposable {
 
         var typo = await engine.Send(new RequestSpec { Url = "htps://google.com" }, vars, CancellationToken.None);
         Assert.Equal("Can't send htps:// URLs. Use http:// or https://", typo.Error);
+    }
+
+    [Theory]
+    [InlineData("gzip")]
+    [InlineData("deflate")]
+    [InlineData("br")]
+    public async Task ReportsABodyThatIsNotReallyCompressed(string encoding) {
+        using var engine = new HttpEngine(new Settings());
+
+        var res = await engine.Send(new RequestSpec { Url = prefix + "mislabeled?encoding=" + encoding }, new Dictionary<string, string>(), CancellationToken.None);
+
+        Assert.Equal(200, res.Status);
+        Assert.Equal("The response says it's compressed, but its body couldn't be decompressed", res.Error);
+        Assert.Contains(res.Headers, h => h.Key == "Content-Type");
     }
 
     async Task<ResponseData> SendRedirected(int code, string to, string method = "GET", bool follow = true) {

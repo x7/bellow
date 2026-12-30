@@ -101,7 +101,7 @@ public class HttpEngine : IDisposable {
             ret.Version = "HTTP/" + resp.Version;
             ret.Headers = CollectHeaders(resp.Headers, resp.Content.Headers);
             ret.ContentType = resp.Content.Headers.ContentType?.ToString() ?? "";
-            ret.Body = await resp.Content.ReadAsByteArrayAsync(timeout.Token);
+            ret.Body = await ReadBody(resp.Content, timeout.Token);
             ret.Total = sw.Elapsed;
         } catch(OperationCanceledException) {
             ret.Total = sw.Elapsed;
@@ -131,6 +131,15 @@ public class HttpEngine : IDisposable {
         }
 
         return resp;
+    }
+
+    // A body that isn't really gzip or deflate throws InvalidDataException, and one that isn't really brotli InvalidOperationException
+    static async Task<byte[]> ReadBody(HttpContent content, CancellationToken ct) {
+        try {
+            return await content.ReadAsByteArrayAsync(ct);
+        } catch(Exception e) when (e is InvalidDataException or InvalidOperationException) {
+            throw new HttpRequestException("The response says it's compressed, but its body couldn't be decompressed");
+        }
     }
 
     static string Describe(Exception e) {

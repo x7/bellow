@@ -77,7 +77,7 @@ public class HttpEngine : IDisposable {
         HttpRequestMessage msg;
         try {
             msg = Prepare(spec, vars);
-        } catch(Exception e) when (e is UriFormatException or ArgumentException or InvalidOperationException or IOException or System.Text.Json.JsonException) {
+        } catch(Exception e) when (e is UriFormatException or ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException) {
             ret.Method = spec.Method;
             ret.Url = Variables.Resolve(spec.Url, vars);
             ret.Error = e.Message;
@@ -302,6 +302,10 @@ public class HttpEngine : IDisposable {
             }
 
             var path = Paths.Expand(f.Value);
+            if(Directory.Exists(path)) {
+                throw new IOException($"Can't upload {path} because it's a folder. Pick a file instead.");
+            }
+
             var file = new ByteArrayContent(File.ReadAllBytes(path));
             file.Headers.ContentType = new MediaTypeHeaderValue(Mime.Guess(path));
             form.Add(file, f.Key, Path.GetFileName(path));

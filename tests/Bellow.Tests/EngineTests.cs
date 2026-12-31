@@ -121,6 +121,48 @@ public class EngineTests : IDisposable {
         Assert.Contains(res.Headers, h => h.Key == "Content-Type");
     }
 
+    async Task<ResponseData> Upload(string path) {
+        using var engine = new HttpEngine(new Settings());
+        var spec = new RequestSpec {
+            Method = "POST",
+            Url = prefix + "upload",
+            Body = new BodySpec { Kind = BodyKind.Multipart, Fields = [new KeyValue("file", path) { IsFile = true }] }
+        };
+
+        return await engine.Send(spec, new Dictionary<string, string>(), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ReportsAnUploadThatIsAFolder() {
+        var dir = Directory.CreateTempSubdirectory("bellow");
+        try {
+            var res = await Upload(dir.FullName);
+
+            Assert.Equal($"Can't upload {dir.FullName} because it's a folder. Pick a file instead.", res.Error);
+        } finally {
+            dir.Delete(true);
+        }
+    }
+
+    [Fact]
+    public async Task ReportsAnUploadThatCannotBeRead() {
+        // Windows has no file modes, and root can read everything
+        if(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess) {
+            return;
+        }
+
+        var file = Path.GetTempFileName();
+        try {
+            File.SetUnixFileMode(file, UnixFileMode.None);
+
+            var res = await Upload(file);
+
+            Assert.Contains(file, res.Error);
+        } finally {
+            File.Delete(file);
+        }
+    }
+
     async Task<ResponseData> SendRedirected(int code, string to, string method = "GET", bool follow = true) {
         using var engine = new HttpEngine(new Settings { FollowRedirects = follow });
         var spec = new RequestSpec {

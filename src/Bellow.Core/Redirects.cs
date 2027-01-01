@@ -32,7 +32,10 @@ public static class Redirects {
             return null;
         }
 
-        var to = loc.IsAbsoluteUri ? loc : new Uri(from, loc);
+        if(!Uri.TryCreate(from, loc, out var to)) {
+            return null;
+        }
+
         if(to.Scheme != Uri.UriSchemeHttps && (to.Scheme != Uri.UriSchemeHttp || from.Scheme == Uri.UriSchemeHttps)) {
             return null;
         }

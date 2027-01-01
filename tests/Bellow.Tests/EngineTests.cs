@@ -249,6 +249,19 @@ public class EngineTests : IDisposable {
     }
 
     [Theory]
+    [InlineData("//host:x/")]
+    [InlineData("//host:99999/")]
+    [InlineData("//:80/")]
+    [InlineData("//")]
+    public async Task ShowsTheRedirectWhenItsAddressIsBroken(string to) {
+        var res = await SendRedirected(302, to);
+
+        Assert.Equal(302, res.Status);
+        Assert.Null(res.Error);
+        Assert.Contains(res.Headers, h => h.Key == "Location" && h.Value == to);
+    }
+
+    [Theory]
     [InlineData("http://x.io/a", "https://x.io/a", true)]
     [InlineData("https://x.io/a", "/b", true)]
     [InlineData("https://x.io/a", "https://api.x.io/a", false)]

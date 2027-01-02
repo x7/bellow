@@ -163,6 +163,19 @@ public class EngineTests : IDisposable {
         }
     }
 
+    [Theory]
+    [InlineData("<METHOD>")]
+    [InlineData("GET /users")]
+    [InlineData("{{method}}")]
+    [InlineData(" ")]
+    public async Task ReportsAMethodThatCannotBeSent(string method) {
+        using var engine = new HttpEngine(new Settings());
+        var res = await engine.Send(new RequestSpec { Method = method, Url = prefix }, new Dictionary<string, string>(), default);
+
+        Assert.Equal(0, res.Status);
+        Assert.Contains($"method \"{method.Trim().ToUpperInvariant()}\"", res.Error);
+    }
+
     async Task<ResponseData> SendRedirected(int code, string to, string method = "GET", bool follow = true) {
         using var engine = new HttpEngine(new Settings { FollowRedirects = follow });
         var spec = new RequestSpec {

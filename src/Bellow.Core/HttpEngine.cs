@@ -77,7 +77,7 @@ public class HttpEngine : IDisposable {
         HttpRequestMessage msg;
         try {
             msg = Prepare(spec, vars);
-        } catch(Exception e) when (e is UriFormatException or ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException) {
+        } catch(Exception e) when (e is FormatException or ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException) {
             ret.Method = spec.Method;
             ret.Url = Variables.Resolve(spec.Url, vars);
             ret.Error = e.Message;
@@ -175,7 +175,7 @@ public class HttpEngine : IDisposable {
             throw new UriFormatException($"Can't send {uri.Scheme}:// URLs. Use http:// or https://");
         }
 
-        var msg = new HttpRequestMessage(new HttpMethod(spec.Method.Trim().ToUpperInvariant()), uri);
+        var msg = new HttpRequestMessage(ReadMethod(spec.Method), uri);
         msg.Content = BuildContent(spec.Body, vars);
 
         foreach(var h in spec.Headers.Where(h => h.Enabled && h.Key.Trim().Length > 0)) {
@@ -193,6 +193,15 @@ public class HttpEngine : IDisposable {
         }
 
         return msg;
+    }
+
+    static HttpMethod ReadMethod(string text) {
+        var name = text.Trim().ToUpperInvariant();
+        try {
+            return new HttpMethod(name);
+        } catch(Exception e) when (e is FormatException or ArgumentException) {
+            throw new FormatException($"Can't send a request with the method \"{name}\". Pick one like GET or POST.");
+        }
     }
 
     public static string Version => typeof(HttpEngine).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
